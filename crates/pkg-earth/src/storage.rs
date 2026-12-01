@@ -77,7 +77,7 @@ impl<'r> sqlx::decode::Decode<'r, Sqlite> for Id {
 impl<'q> Encode<'q, Sqlite> for Id {
     fn encode_by_ref(
         &self,
-        buf: &mut <Sqlite as sqlx::database::Database>::ArgumentBuffer<'q>,
+        buf: &mut <Sqlite as sqlx::database::Database>::ArgumentBuffer,
     ) -> Result<IsNull, BoxDynError> {
         let value = self.0.as_bytes().to_vec();
         <Vec<u8> as Encode<Sqlite>>::encode(value, buf)
@@ -137,7 +137,7 @@ pub enum StorageError {
 pub struct Object {
     pub id: Id,
     pub scope: String,
-    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub created_at: time::OffsetDateTime,
 
     pub file_name: String,
     pub file_size: i64,
@@ -205,30 +205,6 @@ impl<'a> FileQuery<'a> {
     pub fn where_meta_null(mut self, field: &'a str) -> Self {
         self.meta_null = Some(field);
         self
-    }
-
-    pub fn build_sql(&self) -> String {
-        let mut sql = String::from(
-            "SELECT backend, version, filename, checksum, size, os, arch, meta FROM files WHERE backend = ?1",
-        );
-        let mut param_idx = 1;
-
-        if self.version.is_some() {
-            param_idx += 1;
-            sql.push_str(&format!(" AND version = ?{}", param_idx));
-        }
-        if self.filename.is_some() {
-            param_idx += 1;
-            sql.push_str(&format!(" AND filename = ?{}", param_idx));
-        }
-        if let Some(field) = self.meta_null {
-            sql.push_str(&format!(
-                " AND (meta IS NULL OR json_extract(meta, '$.{}') IS NULL)",
-                field
-            ));
-        }
-
-        sql
     }
 }
 
@@ -747,11 +723,25 @@ impl StorageService {
         &self,
         q: FileQuery<'_>,
     ) -> Result<Vec<RawReleaseFile>, StorageError> {
-        let sql = q.build_sql();
+        let mut builder = sqlx::QueryBuilder::<Sqlite>::new(
+            "SELECT backend, version, filename, checksum, size, os, arch, meta FROM files WHERE backend = ",
+        );
+        builder.push_bind(q.backend);
+        if let Some(version) = q.version {
+            builder.push(" AND version = ").push_bind(version);
+        }
+        if let Some(filename) = q.filename {
+            builder.push(" AND filename = ").push_bind(filename);
+        }
+        if let Some(field) = q.meta_null {
+            builder
+                .push(" AND (meta IS NULL OR json_extract(meta, ")
+                .push_bind(format!("$.{field}"))
+                .push(") IS NULL)");
+        }
 
-        let mut query = sqlx::query_as::<
-            _,
-            (
+        let rows = builder
+            .build_query_as::<(
                 String,
                 String,
                 String,
@@ -760,18 +750,9 @@ impl StorageService {
                 Option<String>,
                 Option<String>,
                 Option<Vec<u8>>,
-            ),
-        >(&sql)
-        .bind(q.backend);
-
-        if let Some(v) = q.version {
-            query = query.bind(v);
-        }
-        if let Some(f) = q.filename {
-            query = query.bind(f);
-        }
-
-        let rows = query.fetch_all(&self.sqlite).await?;
+            )>()
+            .fetch_all(&self.sqlite)
+            .await?;
 
         rows.into_iter()
             .map(
