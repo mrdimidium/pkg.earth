@@ -5,21 +5,45 @@
 # Builds pkg-earth, starts it in a temporary directory, runs smoke tests, cleans up.
 #
 # Usage:
-#   ./tests/smoke/run-local.sh          # default port 2025
+#   ./tests/smoke/run-local.sh          # build both release binaries, default port 2025
+#   ./tests/smoke/run-local.sh --no-build # use the binaries already built by CI
 #   PKG_EARTH_PORT=9999 ./tests/smoke/run-local.sh
 
 set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+case "${1:-}" in
+    "")
+        echo "Building release binaries..."
+        cargo build --release --locked --workspace
+        ;;
+    --no-build) ;;
+    *) echo "Usage: $0 [--no-build]" >&2; exit 2 ;;
+esac
+
+TARGET_DIR="${CARGO_TARGET_DIR:-target}"
+SERVER="$TARGET_DIR/release/pkg-earth"
+SMOKE="$TARGET_DIR/release/smoke"
+for binary in "$SERVER" "$SMOKE"; do
+    if [[ ! -x "$binary" ]]; then
+        echo "Missing executable: $binary. Run cargo build --release --locked --workspace first." >&2
+        exit 1
+    fi
+done
 
 PORT="${PKG_EARTH_PORT:-2025}"
 BASE_URL="http://127.0.0.1:${PORT}"
 
 TMPDIR="$(mktemp -d)"
 LOGFILE="$TMPDIR/pkg-earth.log"
-trap 'kill "$PID" 2>/dev/null; wait "$PID" 2>/dev/null; rm -rf "$TMPDIR"' EXIT
-
-# Build
-echo "Building pkg-earth..."
-cargo build --release --locked -p pkg-earth
+cleanup() {
+    if [[ -n "${PID:-}" ]]; then
+        kill "$PID" 2>/dev/null || true
+        wait "$PID" 2>/dev/null || true
+    fi
+    rm -rf "$TMPDIR"
+}
+trap cleanup EXIT
 
 # Write minimal config
 cat > "$TMPDIR/pkg-earth.toml" <<EOF
@@ -49,13 +73,17 @@ mkdir -p "$TMPDIR/state"
 # Start pkg-earth
 echo "Starting pkg-earth on ${BASE_URL}..."
 echo "Server log: ${LOGFILE}"
-cargo run --release --locked -p pkg-earth -- --config="$TMPDIR/pkg-earth.toml" >"$LOGFILE" 2>&1 &
+"$SERVER" --config="$TMPDIR/pkg-earth.toml" >"$LOGFILE" 2>&1 &
 PID=$!
 
-# Wait for index to load (log shows "index refreshed" for each backend)
-echo "Waiting for index to load..."
+# Both indexes must finish; the Go refresh alone does not mean Zig is ready.
+indexes_ready() {
+    grep -q '"message":"index refreshed".*"backend":"go"' "$LOGFILE" &&
+        grep -q '"message":"index refreshed".*"backend":"zig"' "$LOGFILE"
+}
+echo "Waiting for both indexes to load..."
 for i in $(seq 1 120); do
-    if grep -q "index refreshed" "$LOGFILE" 2>/dev/null; then
+    if indexes_ready; then
         echo "Index loaded after ${i}s"
         break
     fi
@@ -67,11 +95,11 @@ for i in $(seq 1 120); do
     sleep 1
 done
 
-if ! grep -q "index refreshed" "$LOGFILE" 2>/dev/null; then
+if ! indexes_ready; then
     echo "Timed out waiting for index. Server log:"
     cat "$LOGFILE"
     exit 1
 fi
 
 # Run smoke tests
-PKG_EARTH_URL="${BASE_URL}" cargo run --locked -p smoke
+PKG_EARTH_URL="${BASE_URL}" "$SMOKE"

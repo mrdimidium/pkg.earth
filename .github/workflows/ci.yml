@@ -49,13 +49,13 @@ jobs:
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
       # Build and test
-      - name: Build binary
-        run: cargo build --release --locked -p pkg-earth
+      - name: Build binaries
+        run: cargo build --release --locked --workspace
       - name: Run tests
         run: cargo test --workspace --all-features --release --locked
       - name: Run smoke tests against local instance
         if: github.event_name != 'pull_request'
-        run: ./tests/smoke/run-local.sh
+        run: ./tests/smoke/run-local.sh --no-build
       - name: Generate coverage
         run: cargo llvm-cov --workspace --all-features --locked --lcov --output-path coverage.lcov
 
