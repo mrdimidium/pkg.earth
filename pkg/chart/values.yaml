@@ -49,6 +49,9 @@ config:
     maxConcurrentRequests: 512
     rateLimitPeriod: 10
     rateLimitBurstSize: 50
+    # CIDRs allowed to supply X-Forwarded-For. Keep empty unless the Service
+    # is reachable only through a proxy that sanitizes forwarded headers.
+    trustedProxies: []
   backends:
     go:
       enabled: true

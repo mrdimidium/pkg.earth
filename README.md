@@ -70,6 +70,42 @@ and `SHA256SUMS`. DEB/RPM packages are no longer built or published.
 
 1. start systemd service: `sudo systemctl enable --now pkg-earth`
 
+## Reverse proxies and logging
+
+By default, client IPs come from the TCP connection; `X-Forwarded-For` is ignored.
+For deployment behind a reverse proxy, configure only the proxy networks you trust:
+
+```yaml
+# Helm values
+config:
+  server:
+    trustedProxies: ["10.2.0.0/16"]
+  log:
+    enabled: true
+    level: info
+    format: json
+```
+
+The equivalent application configuration is:
+
+```toml
+[server]
+# Add to the other server settings in pkg/pkg-earth.toml.
+trusted_proxies = ["10.2.0.0/16"]
+
+[log]
+enabled = true
+level = "info"
+format = "json"
+```
+
+The resolved client IP is used in request logs and per-client rate limiting.
+Forwarded chains are processed from right to left, stopping at the first untrusted
+address. Malformed chains fall back to the TCP peer. Only enable this when the
+trusted proxy sanitizes/appends forwarded headers and cannot be bypassed.
+`PKG_EARTH_LOG` overrides the configured log level. The previous `[logging]`,
+`log_level`, and `log_format` names are accepted as compatibility aliases.
+
 ## License
 
 Copyright (c) 2026 Nikolay Govorov.

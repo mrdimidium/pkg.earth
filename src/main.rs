@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 mod base;
+mod client_ip;
 mod config;
 mod logging;
 mod proxy;
@@ -20,7 +21,6 @@ use std::task::{Context, Poll};
 
 use axum::{
     body::Body,
-    extract::{self, ConnectInfo},
     http::{self, Request, Response},
 };
 use axum_server::Handle;
@@ -31,6 +31,7 @@ use tokio::signal;
 use tracing::{error, info, trace};
 use tracing_subscriber::registry::LookupSpan;
 
+use crate::client_ip::ClientIpKeyExtractor;
 use crate::controller_backend::BackendController;
 use crate::controller_web::WebController;
 use crate::repos::{Backend, BackendSpec, GoBackend, ZigBackend};
@@ -109,24 +110,6 @@ struct RequestInfo {
     user_agent: Option<String>,
 }
 
-/// Key extractor for tower-governor that uses ConnectInfo to get the client IP.
-#[derive(Clone)]
-struct ClientIpKeyExtractor;
-impl tower_governor::key_extractor::KeyExtractor for ClientIpKeyExtractor {
-    type Key = std::net::IpAddr;
-
-    fn name(&self) -> &'static str {
-        "ClientIpKeyExtractor"
-    }
-
-    fn extract<T>(&self, req: &Request<T>) -> Result<Self::Key, tower_governor::GovernorError> {
-        req.extensions()
-            .get::<extract::ConnectInfo<SocketAddr>>()
-            .map(|ci| ci.0.ip())
-            .ok_or(tower_governor::GovernorError::UnableToExtractKey)
-    }
-}
-
 #[tokio::main]
 async fn main() {
     let mut config_path = None;
@@ -151,7 +134,7 @@ async fn main() {
         }),
     );
 
-    logging::init(config.logging());
+    logging::init(config.log());
 
     let storage = Arc::new(storage::StorageService::new(config.clone()).await.unwrap());
     let network = Arc::new(proxy::ProxyService::new());
@@ -161,18 +144,17 @@ async fn main() {
 
     const REQUEST_ID_HEADER: http::HeaderName = http::HeaderName::from_static("x-request-id");
 
+    let client_ip = ClientIpKeyExtractor::new(config.server().trusted_proxies.clone());
+    let log_client_ip = client_ip.clone();
     let trace_layer = tower_http::trace::TraceLayer::new_for_http()
-        .make_span_with(|req: &http::Request<Body>| {
+        .make_span_with(move |req: &http::Request<Body>| {
             let request_id = req
                 .headers()
                 .get(&REQUEST_ID_HEADER)
                 .and_then(|v| v.to_str().ok())
                 .unwrap_or("<invalid>");
             let local_addr = req.extensions().get::<ListenerInfo>().map(|a| a.addr);
-            let remote_addr = req
-                .extensions()
-                .get::<ConnectInfo<SocketAddr>>()
-                .map(|ci| ci.0.ip());
+            let remote_addr = log_client_ip.client_ip(req);
 
             tracing::info_span!(
                 "http_request",
@@ -249,7 +231,7 @@ async fn main() {
     let governor_config = tower_governor::governor::GovernorConfigBuilder::default()
         .period(config.server().rate_limit_period)
         .burst_size(config.server().rate_limit_burst_size)
-        .key_extractor(ClientIpKeyExtractor)
+        .key_extractor(client_ip)
         .finish()
         .unwrap();
 

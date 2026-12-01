@@ -62,10 +62,10 @@ max_concurrent_requests = 64
 rate_limit_period = 1
 rate_limit_burst_size = 200
 
-[logging]
+[log]
 enabled = true
-log_level = "info"
-log_format = "json"
+level = "info"
+format = "json"
 EOF
 
 mkdir -p "$TMPDIR/state"

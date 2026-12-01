@@ -7,7 +7,7 @@ use crate::config::{LogConfig, LogLevel, StdoutFormat};
 
 pub fn init(config: &LogConfig) {
     let filter = if config.enabled {
-        let default = match config.log_level {
+        let default = match config.level {
             LogLevel::Trace => "trace",
             LogLevel::Debug => "debug",
             LogLevel::Info => "info",
@@ -27,7 +27,7 @@ pub fn init(config: &LogConfig) {
     let subscriber = tracing_subscriber::fmt()
         .with_writer(std::io::stdout)
         .with_env_filter(filter);
-    match config.log_format {
+    match config.format {
         StdoutFormat::Pretty => subscriber.pretty().init(),
         StdoutFormat::Json => subscriber.json().init(),
     }

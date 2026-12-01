@@ -69,6 +69,10 @@ pub struct ServerConfig {
 
     /// Rate limit: burst size (max requests allowed in a burst) per client IP
     pub rate_limit_burst_size: u32,
+
+    /// Networks allowed to supply X-Forwarded-For. Empty means trust no proxies.
+    #[serde(default)]
+    pub trusted_proxies: Vec<ipnet::IpNet>,
 }
 
 impl Default for ServerConfig {
@@ -80,6 +84,7 @@ impl Default for ServerConfig {
             max_concurrent_requests: 512,
             rate_limit_period: Duration::from_secs(10),
             rate_limit_burst_size: 50,
+            trusted_proxies: Vec::new(),
         }
     }
 }
@@ -139,18 +144,20 @@ pub struct LogConfig {
     pub enabled: bool,
 
     /// Controls which logs will be sent to stdout
-    pub log_level: LogLevel,
+    #[serde(alias = "log_level")]
+    pub level: LogLevel,
 
     /// Controls the format of logs in stdout
-    pub log_format: StdoutFormat,
+    #[serde(alias = "log_format")]
+    pub format: StdoutFormat,
 }
 
 impl Default for LogConfig {
     fn default() -> Self {
         Self {
             enabled: true,
-            log_level: LogLevel::Info,
-            log_format: StdoutFormat::default(),
+            level: LogLevel::Info,
+            format: StdoutFormat::default(),
         }
     }
 }
@@ -169,7 +176,8 @@ pub struct ConfigService {
     dirname: PathBuf,
     listen: Vec<ListenerConfig>,
     server: ServerConfig,
-    logging: LogConfig,
+    #[serde(alias = "logging")]
+    log: LogConfig,
     backends: BackendsConfig,
 }
 
@@ -180,7 +188,7 @@ impl Default for ConfigService {
             dirname: PathBuf::from("./.pkg-earth-state"),
             listen: vec![ListenerConfig::default()],
             server: ServerConfig::default(),
-            logging: LogConfig::default(),
+            log: LogConfig::default(),
             backends: BackendsConfig::default(),
         }
     }
@@ -267,8 +275,8 @@ impl ConfigService {
         &self.listen
     }
 
-    pub fn logging(&self) -> &LogConfig {
-        &self.logging
+    pub fn log(&self) -> &LogConfig {
+        &self.log
     }
 
     pub fn backends(&self) -> &BackendsConfig {
@@ -289,7 +297,7 @@ impl ConfigService {
                 tls_crt: None,
                 tls_key: None,
             }],
-            logging: LogConfig::default(),
+            log: LogConfig::default(),
             backends: BackendsConfig::default(),
         }
     }
@@ -311,7 +319,7 @@ mod tests {
                 tls_crt: None,
                 tls_key: None,
             }],
-            logging: LogConfig::default(),
+            log: LogConfig::default(),
             backends: BackendsConfig::default(),
         }
     }
@@ -331,13 +339,13 @@ mod tests {
             let cfg = ConfigService::for_test(dir.path().to_path_buf());
             assert_eq!(cfg.appname(), "test");
             assert_eq!(cfg.dirname(), dir.path());
-            assert_eq!(cfg.logging().log_format, StdoutFormat::Json);
+            assert_eq!(cfg.log().format, StdoutFormat::Json);
         }
 
         #[test]
         fn test_packaged_config() {
             let cfg: ConfigService = toml::from_str(include_str!("../pkg/pkg-earth.toml")).unwrap();
-            assert_eq!(cfg.logging().log_format, StdoutFormat::Json);
+            assert_eq!(cfg.log().format, StdoutFormat::Json);
             assert_eq!(cfg.dirname(), Path::new("/var/lib/pkg-earth"));
             assert_eq!(cfg.listeners()[0].addr, "0.0.0.0:2025".parse().unwrap());
             assert!(cfg.listeners()[0].hostnames.is_empty());
@@ -348,6 +356,40 @@ mod tests {
             let cfg = ListenerConfig::default();
             assert!(cfg.hostnames.contains(&"localhost".to_string()));
         }
+    }
+
+    #[test]
+    fn log_config_names_and_legacy_aliases() {
+        for section in [
+            "[log]\nlevel = 'debug'\nformat = 'pretty'",
+            "[logging]\nlog_level = 'debug'\nlog_format = 'pretty'",
+        ] {
+            let cfg: ConfigService = toml::from_str(section).unwrap();
+            assert_eq!(cfg.log().level, LogLevel::Debug);
+            assert_eq!(cfg.log().format, StdoutFormat::Pretty);
+            assert!(cfg.server().trusted_proxies.is_empty());
+        }
+    }
+
+    #[test]
+    fn trusted_proxy_config_requires_valid_cidrs() {
+        let config = include_str!("../pkg/pkg-earth.toml");
+        let cfg: ConfigService = toml::from_str(&config.replace(
+            "trusted_proxies = []",
+            "trusted_proxies = ['10.0.0.0/8', 'fd00::/8']",
+        ))
+        .unwrap();
+        assert_eq!(
+            cfg.server().trusted_proxies,
+            vec!["10.0.0.0/8".parse().unwrap(), "fd00::/8".parse().unwrap()]
+        );
+        assert!(
+            toml::from_str::<ConfigService>(&config.replace(
+                "trusted_proxies = []",
+                "trusted_proxies = ['not-a-network']",
+            ))
+            .is_err()
+        );
     }
 
     mod load_tests {
@@ -389,10 +431,10 @@ mod tests {
                      max_concurrent_requests = 1\n\
                      rate_limit_period = 1\n\
                      rate_limit_burst_size = 1\n\
-                     [logging]\n\
+                     [log]\n\
                      enabled = true\n\
-                     log_level = \"info\"\n\
-                     log_format = \"pretty\"\n\
+                     level = \"info\"\n\
+                     format = \"pretty\"\n\
                      [backends]\n\
                      [backends.go]\n\
                      [backends.zig]\n",
@@ -565,7 +607,7 @@ mod tests {
             assert_eq!(cfg.dirname(), dir.path());
             let _ = cfg.server();
             let _ = cfg.listeners();
-            let _ = cfg.logging();
+            let _ = cfg.log();
             let _ = cfg.backends();
         }
     }

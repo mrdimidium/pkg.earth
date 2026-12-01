@@ -19,6 +19,7 @@ data:
 
     rate_limit_period = {{ .Values.config.server.rateLimitPeriod }}
     rate_limit_burst_size = {{ .Values.config.server.rateLimitBurstSize }}
+    trusted_proxies = {{ .Values.config.server.trustedProxies | toJson }}
 
     request_timeout = {{ .Values.config.server.requestTimeout }}
     shutdown_timeout = {{ .Values.config.server.shutdownTimeout }}
@@ -33,10 +34,10 @@ data:
     refresh_interval = {{ $backend.refreshInterval }}
 
     {{- end }}
-    [logging]
+    [log]
     enabled = {{ .Values.config.log.enabled }}
-    log_level = {{ .Values.config.log.level | quote }}
-    log_format = {{ .Values.config.log.format | quote }}
+    level = {{ .Values.config.log.level | quote }}
+    format = {{ .Values.config.log.format | quote }}
     {{- with .Values.config.extra }}
 
 {{ . | indent 4 }}

@@ -30,6 +30,7 @@ hex = "0.4"
 http-body-util = "0.1"
 hyper = "1.8"
 hyper-tls = "0.6"
+ipnet = { version = "2.11", features = ["serde"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "http1", "http2", "tokio"] }
 maud = { version = "0.27", features = ["axum"] }
 rustls = { version = "0.23", default-features = false, features = [

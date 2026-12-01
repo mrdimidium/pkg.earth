@@ -11,6 +11,8 @@ dirname="/var/lib/pkg-earth"
 
 # Common server settings
 [server]
+# Only trust X-Forwarded-For from these proxy CIDRs. Empty ignores the header.
+trusted_proxies = []
 shutdown_timeout = 60          # seconds
 request_timeout = 30           # seconds
 max_body_size = "64 MiB"
@@ -29,10 +31,10 @@ hostnames = []
 # tls_key = "/etc/pkg-earth/key.pem"
 
 # Logs to stdout (pretty or json format)
-[logging]
+[log]
 enabled = true
-log_level = "info"      # trace, debug, info, warning, error
-log_format = "json"     # pretty, json
+level = "info"      # trace, debug, info, warning, error
+format = "json"     # pretty, json
 
-# Environment variable PKG_EARTH_LOG overrides log_level settings.
+# Environment variable PKG_EARTH_LOG overrides level settings.
 # Example: PKG_EARTH_LOG=debug,sqlx=warn
