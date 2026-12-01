@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 use bytes::Bytes;
 use http_body_util::{BodyExt, Empty};
@@ -40,7 +40,7 @@ impl ProxyService {
         let request = Request::builder()
             .method(http::Method::GET)
             .uri(request.url.as_str())
-            .header(http::header::USER_AGENT, "zorian/0.1")
+            .header(http::header::USER_AGENT, "pkg-earth/0.1")
             .body(Empty::<Bytes>::new())
             .unwrap();
 

@@ -1,47 +1,47 @@
 # SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: BSD-3-Clause
 
 # yaml-language-server: $schema=https://nfpm.goreleaser.com/schema.json
 # vim: set ts=2 sw=2 tw=0 fo=cnqoj
 
-name: zorian
+name: pkg-earth
 arch: ${ARCH}
 version: ${VERSION}
-license: AGPL-3.0-or-later
+license: BSD-3-Clause
 platform: linux
 maintainer: Nikolay Govorov <me@govorov.online>
 description: Tiny packages caching proxy
 
 contents:
   - src: ./LICENSE
-    dst: /usr/share/doc/zorian/LICENSE
+    dst: /usr/share/doc/pkg-earth/LICENSE
   - src: ./README.md
-    dst: /usr/share/doc/zorian/README.md
+    dst: /usr/share/doc/pkg-earth/README.md
 
-  - src: target/release/zorian
-    dst: /usr/local/bin/zorian
+  - src: target/release/pkg-earth
+    dst: /usr/local/bin/pkg-earth
     file_info:
       mode: 0755
 
-  - src: pkg/zorian.toml
-    dst: /etc/zorian.toml
+  - src: pkg/pkg-earth.toml
+    dst: /etc/pkg-earth.toml
     type: config|noreplace
     file_info:
       mode: 0640
       owner: root
-      group: zorian
+      group: pkg-earth
 
-  - src: pkg/zorian.service
-    dst: /usr/lib/systemd/system/zorian.service
+  - src: pkg/pkg-earth.service
+    dst: /usr/lib/systemd/system/pkg-earth.service
     file_info:
       mode: 0644
 
-  - dst: /var/lib/zorian
+  - dst: /var/lib/pkg-earth
     type: dir
     file_info:
       mode: 0755
       owner: root
-      group: zorian
+      group: pkg-earth
 
 
 scripts:

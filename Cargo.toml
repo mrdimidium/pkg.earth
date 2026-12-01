@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: BSD-3-Clause
 
 [workspace]
 members = ["crates/*", "tests/smoke", "xtask"]
@@ -9,10 +9,10 @@ resolver = "3"
 publish = false
 edition = "2024"
 version = "0.1.0"
-license = "AGPL-3.0-or-later"
+license = "BSD-3-Clause"
 authors = ["Nikolay Govorov <me@govorov.online>"]
 homepage = "https://pkg.earth"
-repository = "https://github.com/mrdimidium/Zorian"
+repository = "https://github.com/mrdimidium/pkg.earth"
 
 [workspace.dependencies]
 # local dependencies

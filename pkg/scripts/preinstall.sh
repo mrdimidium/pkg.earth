@@ -1,17 +1,17 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: BSD-3-Clause
 
 set -e
 
-PROGRAM=zorian
-ZORIAN_USER=${ZORIAN_USER:-zorian}
-ZORIAN_GROUP=${ZORIAN_GROUP:-${ZORIAN_USER}}
+PROGRAM=pkg-earth
+PKG_EARTH_USER=${PKG_EARTH_USER:-pkg-earth}
+PKG_EARTH_GROUP=${PKG_EARTH_GROUP:-${PKG_EARTH_USER}}
 
-if ! getent group $ZORIAN_GROUP >/dev/null; then
-  groupadd --system $ZORIAN_GROUP
+if ! getent group $PKG_EARTH_GROUP >/dev/null; then
+  groupadd --system $PKG_EARTH_GROUP
 fi
 
-if ! getent passwd $ZORIAN_USER >/dev/null; then
-  useradd --system --gid $ZORIAN_GROUP --no-create-home --shell /usr/sbin/nologin $ZORIAN_USER
+if ! getent passwd $PKG_EARTH_USER >/dev/null; then
+  useradd --system --gid $PKG_EARTH_GROUP --no-create-home --shell /usr/sbin/nologin $PKG_EARTH_USER
 fi

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 use std::collections::HashMap;
 use std::fs;
@@ -240,8 +240,8 @@ pub struct ConfigService {
 impl Default for ConfigService {
     fn default() -> Self {
         Self {
-            appname: "zorian".to_string(),
-            dirname: PathBuf::from("./.zorian-state"),
+            appname: "pkg-earth".to_string(),
+            dirname: PathBuf::from("./.pkg-earth-state"),
             listen: vec![ListenerConfig::default()],
             server: ServerConfig::default(),
             telemetry: TelemetryConfig::default(),
@@ -410,13 +410,13 @@ mod tests {
         #[test]
         fn test_load_none_defaults() {
             let temp = TempDir::new().unwrap();
-            let state = temp.path().join(".zorian-state");
+            let state = temp.path().join(".pkg-earth-state");
             std::fs::create_dir_all(&state).unwrap();
             let cwd = std::env::current_dir().unwrap();
             std::env::set_current_dir(temp.path()).unwrap();
 
             let cfg = ConfigService::load(None).unwrap();
-            assert_eq!(cfg.appname(), "zorian");
+            assert_eq!(cfg.appname(), "pkg-earth");
 
             std::env::set_current_dir(cwd).unwrap();
         }

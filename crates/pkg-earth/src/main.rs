@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 mod config;
 mod proxy;
@@ -82,7 +82,7 @@ async fn run_index_refresh<S: BackendSpec>(
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const HELP: &str = "\
-Usage: zorian [--config=<path>]
+Usage: pkg-earth [--config=<path>]
 
 Options:
   --config=<path>    Path to config file (optional)
@@ -134,7 +134,7 @@ async fn main() {
             return;
         }
         if arg == "--version" || arg == "-V" {
-            println!("zorian {VERSION}");
+            println!("pkg-earth {VERSION}");
             return;
         }
         if let Some(path) = arg.strip_prefix("--config=") {
@@ -155,7 +155,7 @@ async fn main() {
     let storage = Arc::new(storage::StorageService::new(config.clone()).await.unwrap());
     let network = Arc::new(proxy::ProxyService::new());
 
-    let source = format!("zorian:{}", config.appname());
+    let source = format!("pkg-earth:{}", config.appname());
     let backends = config.backends();
 
     const REQUEST_ID_HEADER: http::HeaderName = http::HeaderName::from_static("x-request-id");
@@ -331,7 +331,7 @@ async fn main() {
         ))
         .layer(tower_http::set_header::SetResponseHeaderLayer::overriding(
             http::header::SERVER,
-            http::HeaderValue::from_static(concat!("zorian/", env!("CARGO_PKG_VERSION"))),
+            http::HeaderValue::from_static(concat!("pkg-earth/", env!("CARGO_PKG_VERSION"))),
         ));
 
     let mut tasks = tokio::task::JoinSet::new();

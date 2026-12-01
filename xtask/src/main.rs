@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
 
     match args.first().map(|s| s.as_str()) {
         Some("licenses") => {
-            let json = xtask::licenses::generate_json("crates/zorian/Cargo.toml")?;
+            let json = xtask::licenses::generate_json("crates/pkg-earth/Cargo.toml")?;
             println!("{json}");
             Ok(())
         }

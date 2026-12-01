@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 use std::future::Future;
 use std::pin::Pin;
@@ -167,9 +167,9 @@ impl WebController {
         };
 
         WebController::layout(
-            "Zorian — tiny & opinionated packages mirror",
+            "pkg.earth — tiny & opinionated packages mirror",
             html! {
-                h1 { "Zorian — tiny & opinionated packages mirror." }
+                h1 { "pkg.earth — tiny & opinionated packages mirror." }
 
                 p {
                     r#"This site provides a caching proxy for downloading Zig and Go installation files.
@@ -177,8 +177,8 @@ impl WebController {
                 }
 
                 p {
-                    "Zorian is open source software licensed under " a href="https://www.gnu.org/licenses/agpl-3.0.html" { "AGPL-3.0" } ". "
-                    "Source code is available on " a href="https://github.com/mrdimidium/zorian" { "GitHub" } ". "
+                    "pkg.earth is open source software licensed under " a href="https://opensource.org/license/bsd-3-clause" { "BSD-3-Clause" } ". "
+                    "Source code is available on " a href="https://github.com/mrdimidium/pkg.earth" { "GitHub" } ". "
                     "A list of dependency licenses " a href="/about/licenses" { "is available" } "."
                 }
 
@@ -323,19 +323,19 @@ impl WebController {
             html! {
                 h1 { "Licenses" }
 
-                h2 { "Zorian" }
+                h2 { "pkg.earth" }
 
                 p {
-                    "Zorian is licensed under the " b { "GNU Affero General Public License v3.0 (AGPL-3.0)" } ". "
+                    "pkg.earth is licensed under the " b { "BSD 3-Clause License (BSD-3-Clause)" } ". "
                     "This means you are free to use, modify, and distribute the software. "
-                    "If you run a modified version of Zorian as a network service, "
-                    "you must make the source code of your modifications available to its users. "
+                    "Redistributions must retain the copyright notice, license conditions, and disclaimer. "
+                    "The names of the copyright holder and contributors may not be used to endorse derived products without permission. "
                     "The software is provided as-is, without warranty of any kind."
                 }
 
                 p {
                     "Source code is available on "
-                    a href="https://github.com/mrdimidium/zorian" { "GitHub" }
+                    a href="https://github.com/mrdimidium/pkg.earth" { "GitHub" }
                     ". The full license text is included below."
                 }
 
