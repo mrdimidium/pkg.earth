@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
+# SPDX-License-Identifier: BSD-3-Clause
+
+min_version = "2026.7.5"
+
+[tools]
+"aqua:EmbarkStudios/cargo-deny" = "0.22.2"
+"aqua:taiki-e/cargo-llvm-cov" = "0.8.7"
+helm = "4.1.1"
+gh = "2.106.0"
+python = "3.14.7"
+uv = "0.12.5"
+"pipx:reuse" = { version = "6.3.0", depends = ["python", "uv"] }
+
+rust = { version = "1.97.1", profile = "minimal", components = [
+  "clippy",
+  "llvm-tools",
+  "rustfmt",
+] }

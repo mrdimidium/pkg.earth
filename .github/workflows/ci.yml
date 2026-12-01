@@ -1,0 +1,210 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
+# SPDX-License-Identifier: BSD-3-Clause
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  MISE_VERSION: "2026.7.5"
+
+jobs:
+  build:
+    name: Build, test and publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+    steps:
+      # Toolchain and caches
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+        with:
+          version: ${{ env.MISE_VERSION }}
+      - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5 # v2.8.2
+
+      # Static checks
+      - name: Check licenses
+        run: reuse lint
+      - name: Check dependencies
+        run: cargo deny --all-features check
+      - name: Check formatting
+        run: cargo fmt --all --check
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+
+      # Build and test
+      - name: Build binary
+        run: cargo build --release --locked -p pkg-earth
+      - name: Run tests
+        run: cargo test --workspace --all-features --release --locked
+      - name: Run smoke tests against local instance
+        if: github.event_name != 'pull_request'
+        run: ./tests/smoke/run-local.sh
+      - name: Generate coverage
+        run: cargo llvm-cov --workspace --all-features --locked --lcov --output-path coverage.lcov
+
+      # Package artifacts
+      - name: Determine artifact version
+        id: metadata
+        shell: bash
+        run: |
+          base_version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [[ "$version" != "$base_version" ]]; then
+              echo "Tag version $version does not match Cargo.toml version $base_version" >&2
+              exit 1
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            version="$base_version-pr.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          else
+            version="$base_version-dev.$(git log -1 --format=%ct).$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Validate and package Helm chart
+        env:
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          ./tests/chart.sh
+          mkdir -p dist
+          helm package pkg/chart --version "$VERSION" --app-version "$VERSION" --destination dist
+      - name: Package standalone binary
+        run: |
+          tar -czf dist/pkg-earth-linux-amd64.tar.gz -C target/release pkg-earth -C "$GITHUB_WORKSPACE" LICENSE LICENSES README.md
+          (cd dist && sha256sum ./*.tar.gz ./*.tgz > SHA256SUMS)
+
+      # Build and test container
+      - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4
+      - name: Build and test container
+        env:
+          VERSION: ${{ steps.metadata.outputs.version }}
+        shell: bash
+        run: |
+          install -Dm755 target/release/pkg-earth .container/pkg-earth
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker buildx build --file pkg/Dockerfile --platform linux/amd64 --load \
+            --tag "$image:$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$VERSION" .
+          docker run --rm "$image:$VERSION" --version
+          docker run --detach --name pkg-earth-test --publish 127.0.0.1:2025:2025 "$image:$VERSION"
+          trap 'docker logs pkg-earth-test; docker rm --force pkg-earth-test' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:2025/ > /tmp/pkg-earth-index.html; then
+              grep -q 'pkg.earth' /tmp/pkg-earth-index.html
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      # Upload build artifacts
+      - name: Upload coverage
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: coverage-lcov-amd64
+          path: coverage.lcov
+          if-no-files-found: error
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: release-artifacts
+          path: dist/*
+          if-no-files-found: error
+
+      # Publish OCI artifacts (pushes only)
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish container and chart
+        if: github.event_name != 'pull_request'
+        env:
+          VERSION: ${{ steps.metadata.outputs.version }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker push "$image:$VERSION"
+          docker tag "$image:$VERSION" "$image:sha-$GITHUB_SHA"
+          docker push "$image:sha-$GITHUB_SHA"
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            alias=dev
+          else
+            alias=latest
+          fi
+          docker tag "$image:$VERSION" "$image:$alias"
+          docker push "$image:$alias"
+          printf '%s' "$GHCR_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "dist/pkg-earth-$VERSION.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
+
+  release:
+    name: GitHub release
+    runs-on: ubuntu-24.04
+    needs: [build]
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-artifacts
+          path: dist
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+        with:
+          version: ${{ env.MISE_VERSION }}
+          install_args: gh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            tag=dev
+            git tag --force "$tag" "$GITHUB_SHA"
+            git push origin --force "refs/tags/$tag"
+            options=(--prerelease --latest=false)
+          else
+            tag="$GITHUB_REF_NAME"
+            options=(--latest)
+          fi
+          printf 'Container: `ghcr.io/%s:%s`\n\nHelm: `oci://ghcr.io/%s/charts/pkg-earth` (version `%s`)\n\nBuild: %s/%s/actions/runs/%s\n' \
+            "${GITHUB_REPOSITORY,,}" "$VERSION" "${GITHUB_REPOSITORY_OWNER,,}" "$VERSION" \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/release-notes.md"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release edit "$tag" --title "$tag" --notes-file "$RUNNER_TEMP/release-notes.md" "${options[@]}"
+          else
+            gh release create "$tag" --verify-tag --title "$tag" --notes-file "$RUNNER_TEMP/release-notes.md" "${options[@]}"
+          fi
+          gh release upload "$tag" dist/* --clobber
+          # Remove superseded generated assets, including the former system packages.
+          while IFS= read -r asset; do
+            if [[ ! -f "dist/$asset" ]]; then
+              case "$asset" in
+                *.deb|*.rpm|public.gpg|pkg-earth-*.tgz)
+                  gh release delete-asset "$tag" "$asset" --yes
+                  ;;
+              esac
+            fi
+          done < <(gh release view "$tag" --json assets --jq '.assets[].name')

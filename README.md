@@ -8,27 +8,47 @@ to program, we will need a local mirror of packages.
 Please note that the project is in its infancy and
 is **not** intended for production use.
 
-**Debian/Ubuntu:**
+### Container (Linux AMD64)
 
 ```bash
-sudo apt install curl gnupg
-
-curl -fsSL https://github.com/mrdimidium/pkg.earth/releases/download/dev/public.gpg | sudo gpg --dearmor -o /usr/share/keyrings/pkg-earth.gpg
-echo "deb [signed-by=/usr/share/keyrings/pkg-earth.gpg] https://zorian.hel1.your-objectstorage.com/apt/ dev main" | sudo tee /etc/apt/sources.list.d/pkg-earth.list
-sudo apt update && sudo apt install pkg-earth
-
-sudo systemctl enable --now pkg-earth
+docker run -d --name pkg-earth \
+  -p 2025:2025 \
+  -v pkg-earth-state:/var/lib/pkg-earth \
+  ghcr.io/mrdimidium/pkg.earth:dev
 ```
 
-**Fedora/RedHat:**
+Open http://localhost:2025/. The container runs as UID/GID 10000 and stores its
+cache in `/var/lib/pkg-earth`. When using a bind mount instead of a named volume,
+make the directory writable by UID/GID 10000.
+
+To customize the configuration, mount your TOML file at `/etc/pkg-earth.toml`.
+The default container configuration is in [pkg/pkg-earth.toml](pkg/pkg-earth.toml).
+
+### Kubernetes (Helm)
+
+Charts are published to `oci://ghcr.io/mrdimidium/charts/pkg-earth`.
+Use the chart version shown in the
+[dev release](https://github.com/mrdimidium/pkg.earth/releases/tag/dev):
 
 ```bash
-sudo rpm --import https://github.com/mrdimidium/pkg.earth/releases/download/dev/public.gpg
-sudo dnf config-manager --add-repo https://zorian.hel1.your-objectstorage.com/rpm/
-sudo dnf install pkg-earth
-
-sudo systemctl enable --now pkg-earth
+helm upgrade --install pkg-earth oci://ghcr.io/mrdimidium/charts/pkg-earth \
+  --version <chart-version>
 ```
+
+The chart enables persistent storage by default and schedules pods on AMD64
+nodes. See [pkg/chart/values.yaml](pkg/chart/values.yaml) for
+configuration, storage, image, and Gateway API HTTPRoute options.
+
+### Releases
+
+Pushes to `main` update the prerelease named **dev**, the container tag `:dev`,
+and a versioned Helm chart (`0.1.0-dev.<timestamp>.<run>.<attempt>`).
+Tags `v<version>` matching `Cargo.toml` publish a versioned release and the
+container tag `:latest`. Immutable container versions and `sha-<commit>` tags
+are also published. PRs build and test artifacts without publishing them.
+
+GitHub releases include the Linux AMD64 binary archive, Helm chart archive,
+and `SHA256SUMS`. DEB/RPM packages are no longer built or published.
 
 ## Build from source
 
@@ -36,7 +56,8 @@ sudo systemctl enable --now pkg-earth
     - Fedora/RedHat: `sudo dnf install gcc openssl-devel pkg-config`
     - Debian/Ubuntu: `sudo apt install build-essential libssl-dev pkg-config`
 1. Clone repo: `git clone https://github.com/mrdimidium/pkg.earth.git && cd pkg.earth`
-1. Build from source: `cargo build --release`
+1. Install [mise](https://mise.jdx.dev/) and provision the pinned toolchain: `mise install`
+1. Build from source: `mise exec -- cargo build --release --locked`
 1. Install manually
 
     ```bash

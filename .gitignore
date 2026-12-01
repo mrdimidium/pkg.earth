@@ -3,4 +3,6 @@
 
 /target
 /dist
+/.container
+/coverage.lcov
 /.pkg-earth-state

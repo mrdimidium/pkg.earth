@@ -1,0 +1,83 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: BSD-3-Clause
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/mrdimidium/pkg.earth
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+
+serviceAccountName: ""
+extraVolumes: []
+extraVolumeMounts: []
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+
+  runAsUser: 10000
+  runAsGroup: 10000
+
+  fsGroup: 10000
+  fsGroupChangePolicy: OnRootMismatch
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  readOnlyRootFilesystem: true
+
+service:
+  port: 2025
+
+config:
+  existingConfigMap: ""
+  appname: pkg-earth
+  hostnames: []
+  server:
+    shutdownTimeout: 60
+    requestTimeout: 30
+    maxBodySize: 64 MiB
+    maxConcurrentRequests: 512
+    rateLimitPeriod: 10
+    rateLimitBurstSize: 50
+  backends:
+    go:
+      enabled: true
+      refreshInterval: 3600
+    zig:
+      enabled: true
+      refreshInterval: 3600
+  log:
+    enabled: true
+    level: info
+    format: json
+  extra: ""
+
+persistence:
+  enabled: true
+  existingClaim: ""
+  accessModes: [ReadWriteOnce]
+  size: 20Gi
+  storageClass: ""
+
+route:
+  enabled: false
+  hostnames: []
+  parentRefs: []
+
+resources: {}
+nodeSelector:
+  kubernetes.io/arch: amd64
+tolerations: []
+affinity: {}
+
+terminationGracePeriodSeconds: 70

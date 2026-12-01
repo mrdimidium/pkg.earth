@@ -19,7 +19,7 @@ trap 'kill "$PID" 2>/dev/null; wait "$PID" 2>/dev/null; rm -rf "$TMPDIR"' EXIT
 
 # Build
 echo "Building pkg-earth..."
-cargo build --release -p pkg-earth
+cargo build --release --locked -p pkg-earth
 
 # Write minimal config
 cat > "$TMPDIR/pkg-earth.toml" <<EOF
@@ -41,7 +41,7 @@ rate_limit_burst_size = 200
 [logging]
 enabled = true
 log_level = "info"
-log_format = "pretty"
+log_format = "json"
 EOF
 
 mkdir -p "$TMPDIR/state"
@@ -49,7 +49,7 @@ mkdir -p "$TMPDIR/state"
 # Start pkg-earth
 echo "Starting pkg-earth on ${BASE_URL}..."
 echo "Server log: ${LOGFILE}"
-cargo run --release -p pkg-earth -- --config="$TMPDIR/pkg-earth.toml" >"$LOGFILE" 2>&1 &
+cargo run --release --locked -p pkg-earth -- --config="$TMPDIR/pkg-earth.toml" >"$LOGFILE" 2>&1 &
 PID=$!
 
 # Wait for index to load (log shows "index refreshed" for each backend)
@@ -74,4 +74,4 @@ if ! grep -q "index refreshed" "$LOGFILE" 2>/dev/null; then
 fi
 
 # Run smoke tests
-PKG_EARTH_URL="${BASE_URL}" cargo run -p smoke
+PKG_EARTH_URL="${BASE_URL}" cargo run --locked -p smoke

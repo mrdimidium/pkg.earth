@@ -127,8 +127,8 @@ pub enum LogLevel {
 #[derive(Debug, Clone, Copy, Deserialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum StdoutFormat {
-    #[default]
     Pretty,
+    #[default]
     Json,
 }
 
@@ -150,7 +150,7 @@ impl Default for LogConfig {
         Self {
             enabled: true,
             log_level: LogLevel::Info,
-            log_format: StdoutFormat::Pretty,
+            log_format: StdoutFormat::default(),
         }
     }
 }
@@ -331,6 +331,16 @@ mod tests {
             let cfg = ConfigService::for_test(dir.path().to_path_buf());
             assert_eq!(cfg.appname(), "test");
             assert_eq!(cfg.dirname(), dir.path());
+            assert_eq!(cfg.logging().log_format, StdoutFormat::Json);
+        }
+
+        #[test]
+        fn test_packaged_config() {
+            let cfg: ConfigService = toml::from_str(include_str!("../pkg/pkg-earth.toml")).unwrap();
+            assert_eq!(cfg.logging().log_format, StdoutFormat::Json);
+            assert_eq!(cfg.dirname(), Path::new("/var/lib/pkg-earth"));
+            assert_eq!(cfg.listeners()[0].addr, "0.0.0.0:2025".parse().unwrap());
+            assert!(cfg.listeners()[0].hostnames.is_empty());
         }
 
         #[test]

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: BSD-3-Clause
+
+apiVersion: v2
+type: application
+version: 0.1.0
+
+appVersion: dev
+name: pkg-earth
+home: https://github.com/mrdimidium/pkg.earth
+description: Tiny package caching proxy

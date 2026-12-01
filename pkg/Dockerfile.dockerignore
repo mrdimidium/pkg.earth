@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
+# SPDX-License-Identifier: BSD-3-Clause
+
+**
+!pkg/
+!pkg/Dockerfile
+!pkg/pkg-earth.toml
+!.container/
+!.container/pkg-earth
+!LICENSE
+!LICENSES/
+!LICENSES/**
+!README.md

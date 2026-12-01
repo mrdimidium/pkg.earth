@@ -22,7 +22,7 @@ rate_limit_burst_size = 50
 # Empty hostnames means accept all requests (catch-all).
 [[listen]]
 addr = "0.0.0.0:2025"
-hostnames = ["localhost", "127.0.0.1", "::1"]
+hostnames = []
 
 # For HTTPS, set tls_cert and tls_key to PEM file paths.
 # tls_crt = "/etc/pkg-earth/cert.pem"
@@ -32,7 +32,7 @@ hostnames = ["localhost", "127.0.0.1", "::1"]
 [logging]
 enabled = true
 log_level = "info"      # trace, debug, info, warning, error
-log_format = "pretty"   # pretty, json
+log_format = "json"     # pretty, json
 
 # Environment variable PKG_EARTH_LOG overrides log_level settings.
 # Example: PKG_EARTH_LOG=debug,sqlx=warn
