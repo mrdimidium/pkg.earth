@@ -39,7 +39,7 @@ use tracing::{debug, error, instrument, warn};
 use uuid::Uuid;
 
 use crate::config::ConfigService;
-use repos::{BackendError, BackendStorage, RawRelease, RawReleaseFile, Release};
+use crate::repos::{BackendError, BackendStorage, RawRelease, RawReleaseFile, Release};
 
 const SQLITE_POOL_SIZE: u32 = 16;
 const INLINE_THRESHOLD: usize = 256 * 1024; // 256 KB

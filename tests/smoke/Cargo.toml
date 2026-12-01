@@ -3,16 +3,16 @@
 
 [package]
 name = "smoke"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-publish.workspace = true
+version = "0.1.0"
+edition = "2024"
+license = "BSD-3-Clause"
+publish = false
 
 [[bin]]
 name = "smoke"
 path = "src/main.rs"
 
 [dependencies]
-hex.workspace = true
+hex = "0.4"
 reqwest = { version = "0.13", features = ["blocking", "native-tls"], default-features = false }
 sha2 = "0.10"

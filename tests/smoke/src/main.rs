@@ -236,19 +236,10 @@ fn test_web(r: &mut Runner, base_url: &str) {
     }
 
     {
-        let name = "GET /about/licenses returns html";
-        match r.fetch_text(&format!("{base_url}/about/licenses")) {
-            Ok((status, ct, body)) => {
-                if status != 200 {
-                    r.fail(name, &format!("status {status}"));
-                } else if !ct.contains("text/html") {
-                    r.fail(name, &format!("content-type: {ct}"));
-                } else if !body.contains("BSD-3-Clause") {
-                    r.fail(name, "body missing \"BSD-3-Clause\"");
-                } else {
-                    r.ok(name);
-                }
-            }
+        let name = "GET /about/licenses returns 404";
+        match r.fetch_status(&format!("{base_url}/about/licenses")) {
+            Ok(404) => r.ok(name),
+            Ok(s) => r.fail(name, &format!("status {s}, expected 404")),
             Err(e) => r.fail(name, &e),
         }
     }

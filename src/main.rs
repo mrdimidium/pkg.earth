@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
 // SPDX-License-Identifier: BSD-3-Clause
 
+mod base;
 mod config;
+mod logging;
 mod proxy;
+mod repos;
 mod storage;
-mod telemetry;
 
 mod controller_backend;
 mod controller_web;
@@ -31,7 +33,7 @@ use tracing_subscriber::registry::LookupSpan;
 
 use crate::controller_backend::BackendController;
 use crate::controller_web::WebController;
-use repos::{Backend, BackendSpec, GoBackend, ZigBackend};
+use crate::repos::{Backend, BackendSpec, GoBackend, ZigBackend};
 
 async fn init_backend<S: BackendSpec>(
     backend: Backend<S>,
@@ -149,8 +151,7 @@ async fn main() {
         }),
     );
 
-    let mut telemetry =
-        telemetry::TelemetryService::init(config.telemetry(), config.appname(), VERSION);
+    logging::init(config.logging());
 
     let storage = Arc::new(storage::StorageService::new(config.clone()).await.unwrap());
     let network = Arc::new(proxy::ProxyService::new());
@@ -482,8 +483,6 @@ async fn main() {
     } else {
         info!("shutdown complete");
     }
-
-    telemetry.shutdown();
 }
 
 /// Layer that validates the Host header against configured hostnames.

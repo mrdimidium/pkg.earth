@@ -7,8 +7,8 @@ use axum::{Router, body, extract, http, response, routing};
 use tracing::error;
 
 use crate::proxy;
+use crate::repos::{Backend, BackendError, BackendSpec, ResolvedFile};
 use crate::storage;
-use repos::{Backend, BackendError, BackendSpec, ResolvedFile};
 
 /// Generic controller for backend HTTP handling.
 pub struct BackendController<S: BackendSpec> {
@@ -99,7 +99,7 @@ impl<S: BackendSpec> BackendController<S> {
     fn build_response(
         status: http::StatusCode,
         bytes: bytes::Bytes,
-        mime: repos::ContentType,
+        mime: crate::repos::ContentType,
     ) -> response::Response {
         response::Response::builder()
             .status(status)

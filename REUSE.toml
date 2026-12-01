@@ -8,19 +8,19 @@ path = [
 
   "pkg/*.svg",
 
-  "crates/pkg-earth/src/assets/*.svg",
-  "crates/pkg-earth/src/assets/*.ico",
-  "crates/pkg-earth/src/assets/*.png",
-  "crates/pkg-earth/src/assets/robots.txt",
-  "crates/pkg-earth/src/assets/manifest.webmanifest",
+  "src/assets/*.svg",
+  "src/assets/*.ico",
+  "src/assets/*.png",
+  "src/assets/robots.txt",
+  "src/assets/manifest.webmanifest",
 ]
 SPDX-FileCopyrightText = "2026 Nikolay Govorov <me@govorov.online>"
 SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]
 path = [
-  "crates/pkg-earth/src/assets/jetbrainsmono/OFL.txt",
-  "crates/pkg-earth/src/assets/jetbrainsmono/*.woff2",
+  "src/assets/jetbrainsmono/OFL.txt",
+  "src/assets/jetbrainsmono/*.woff2",
 ]
 SPDX-FileCopyrightText = "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)"
 SPDX-License-Identifier = "OFL-1.1"

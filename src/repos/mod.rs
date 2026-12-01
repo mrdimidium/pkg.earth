@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use thiserror::Error;
 use url::Url;
 
-pub use base::ContentType;
+pub use crate::base::ContentType;
 pub use go::{GoBackend, GoConfig};
 pub use zig::{ZigBackend, ZigConfig};
 

@@ -38,7 +38,7 @@ max_concurrent_requests = 64
 rate_limit_period = 1
 rate_limit_burst_size = 200
 
-[telemetry.stdout]
+[logging]
 enabled = true
 log_level = "info"
 log_format = "pretty"

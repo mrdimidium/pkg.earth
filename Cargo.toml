@@ -1,25 +1,24 @@
 # SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
 # SPDX-License-Identifier: BSD-3-Clause
 
-[workspace]
-members = ["crates/*", "tests/smoke", "xtask"]
-resolver = "3"
-
-[workspace.package]
+[package]
+name = "pkg-earth"
+description = "pkg.earth web-server and daemon"
 publish = false
 edition = "2024"
+rust-version = "1.94"
 version = "0.1.0"
 license = "BSD-3-Clause"
 authors = ["Nikolay Govorov <me@govorov.online>"]
 homepage = "https://pkg.earth"
 repository = "https://github.com/mrdimidium/pkg.earth"
 
-[workspace.dependencies]
-# local dependencies
-base = { path = "crates/base" }
-repos = { path = "crates/repos" }
+[workspace]
+members = ["tests/smoke"]
+default-members = ["."]
+resolver = "3"
 
-# external
+[dependencies]
 async-trait = "0.1"
 axum = { version = "0.8", features = ["http2", "macros"] }
 axum-server = { version = "0.8", features = ["tls-rustls-no-provider"] }
@@ -61,7 +60,6 @@ tokio = { version = "1.49", features = [
 ] }
 tokio-util = "0.7"
 toml = "0.9"
-tonic = "0.14"
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = [
   "trace",
@@ -77,32 +75,13 @@ tower_governor = { version = "0.8", features = ["axum", "tracing"] }
 url = { version = "2.5", features = ["serde"] }
 uuid = { version = "1.19", features = ["v4", "v5"] }
 
-# telemetry
-opentelemetry = "0.31"
-opentelemetry-appender-tracing = "0.31"
-opentelemetry-otlp = { version = "0.31", features = [
-  "grpc-tonic",
-  "http-proto",
-  "logs",
-  "metrics",
-  "trace",
-  "tls",
-  "tls-roots",
-] }
-opentelemetry-semantic-conventions = "0.31"
-opentelemetry_sdk = { version = "0.31", features = [
-  "rt-tokio",
-  "logs",
-  "metrics",
-  "trace",
-] }
+# Logging
 tracing = "0.1"
-tracing-opentelemetry = "0.32"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 
-# platform-specific
+[target.'cfg(target_os = "linux")'.dependencies]
 sd-notify = "0.4"
 
-# dev
+[dev-dependencies]
 proptest = "1.6"
 tempfile = "3.24"

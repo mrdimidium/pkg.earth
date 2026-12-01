@@ -3,19 +3,18 @@
 
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 use std::task::{Context, Poll};
 
 use axum::body::Body;
 use axum::http::{HeaderValue, Method, Request, Response, StatusCode, header};
 use axum::{extract, routing};
 use maud::{Markup, html};
-use serde::Deserialize;
 use tower::{Layer, Service};
 use tracing::error;
 
-use base::ContentType;
-use repos::{GoBackend, ZigBackend};
+use crate::base::ContentType;
+use crate::repos::{GoBackend, ZigBackend};
 
 fn get_asset(path: &str) -> Option<(&'static [u8], ContentType)> {
     Some(match path {
@@ -55,47 +54,6 @@ fn get_asset(path: &str) -> Option<(&'static [u8], ContentType)> {
 
 const CSP: &str = "default-src 'self'; base-uri 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'";
 
-#[derive(Deserialize)]
-struct LicenseList {
-    overview: Vec<LicenseOverview>,
-    licenses: Vec<LicenseEntry>,
-}
-
-#[derive(Deserialize)]
-struct LicenseOverview {
-    id: String,
-    name: String,
-    count: usize,
-}
-
-#[derive(Deserialize)]
-struct LicenseEntry {
-    id: String,
-    name: String,
-    text: String,
-    first_of_kind: bool,
-    used_by: Vec<LicenseUsedBy>,
-}
-
-#[derive(Deserialize)]
-struct LicenseUsedBy {
-    #[serde(rename = "crate")]
-    crate_: LicenseCrate,
-}
-
-#[derive(Deserialize)]
-#[allow(dead_code)]
-struct LicenseCrate {
-    name: String,
-    version: String,
-    repository: Option<String>,
-}
-
-static LICENSES: LazyLock<LicenseList> = LazyLock::new(|| {
-    let json = include_str!(concat!(env!("OUT_DIR"), "/licenses.json"));
-    serde_json::from_str(json).expect("failed to parse licenses.json")
-});
-
 /// Handles html pages rendering and static files
 pub struct WebController {
     zig: Option<Arc<ZigBackend>>,
@@ -113,7 +71,6 @@ impl WebController {
         axum::Router::new()
             .route("/", axum::routing::get(Self::index))
             .route("/{*path}", routing::get(Self::assets))
-            .route("/about/licenses", axum::routing::get(Self::licenses))
             .layer(CacheLayer)
             .layer(tower_http::set_header::SetResponseHeaderLayer::overriding(
                 header::CONTENT_SECURITY_POLICY,
@@ -179,7 +136,6 @@ impl WebController {
                 p {
                     "pkg.earth is open source software licensed under " a href="https://opensource.org/license/bsd-3-clause" { "BSD-3-Clause" } ". "
                     "Source code is available on " a href="https://github.com/mrdimidium/pkg.earth" { "GitHub" } ". "
-                    "A list of dependency licenses " a href="/about/licenses" { "is available" } "."
                 }
 
                 h2 { "Usage" }
@@ -311,70 +267,6 @@ impl WebController {
                 and are deleted after 30 days."# }
 
                 p { "Third-party analytics systems are not used, same as client-side trackers." }
-            },
-        )
-    }
-
-    async fn licenses() -> Markup {
-        let data = &*LICENSES;
-
-        WebController::layout(
-            "Third Party Licenses",
-            html! {
-                h1 { "Licenses" }
-
-                h2 { "pkg.earth" }
-
-                p {
-                    "pkg.earth is licensed under the " b { "BSD 3-Clause License (BSD-3-Clause)" } ". "
-                    "This means you are free to use, modify, and distribute the software. "
-                    "Redistributions must retain the copyright notice, license conditions, and disclaimer. "
-                    "The names of the copyright holder and contributors may not be used to endorse derived products without permission. "
-                    "The software is provided as-is, without warranty of any kind."
-                }
-
-                p {
-                    "Source code is available on "
-                    a href="https://github.com/mrdimidium/pkg.earth" { "GitHub" }
-                    ". The full license text is included below."
-                }
-
-                pre .license-text { (include_str!("../../../LICENSE")) }
-
-                h2 { "Third party licenses" }
-
-                ul {
-                    @for ov in &data.overview {
-                        li { a href=(format!("#{}", ov.id)) { (&ov.name) } " (" (ov.count) ")" }
-                    }
-                }
-
-                @for (i, lic) in data.licenses.iter().enumerate() {
-                    @if lic.first_of_kind {
-                        h3 id=(&lic.id) { (&lic.name) }
-                    }
-
-                    section.license {
-                        h4 id=(format!("{}-{}", lic.id, i)) { (&lic.name) }
-
-                        p { "Used by:" }
-
-                        ul .license-used-by {
-                            @for usage in &lic.used_by {
-                                li {
-                                    a href=(
-                                        usage.crate_.repository.as_deref()
-                                            .unwrap_or(&format!("https://crates.io/crates/{}", usage.crate_.name))
-                                    ) {
-                                        (&usage.crate_.name) "@" (&usage.crate_.version)
-                                    }
-                                }
-                            }
-                        }
-
-                        pre .license-text { (&lic.text) }
-                    }
-                }
             },
         )
     }

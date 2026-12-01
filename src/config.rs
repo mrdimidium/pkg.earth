@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov <me@govorov.online>
 // SPDX-License-Identifier: BSD-3-Clause
 
-use std::collections::HashMap;
 use std::fs;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -12,8 +11,8 @@ use serde::Deserialize;
 use thiserror::Error;
 use tracing::info;
 
-use base::serde::{deserialize_duration, deserialize_listener_addr};
-use repos::{GoConfig, ZigConfig};
+use crate::base::serde::{deserialize_duration, deserialize_listener_addr};
+use crate::repos::{GoConfig, ZigConfig};
 
 #[derive(Debug, Error)]
 pub enum ConfigError {
@@ -135,7 +134,7 @@ pub enum StdoutFormat {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
-pub struct StdoutConfig {
+pub struct LogConfig {
     /// Enables sending logs to the stdout
     pub enabled: bool,
 
@@ -146,7 +145,7 @@ pub struct StdoutConfig {
     pub log_format: StdoutFormat,
 }
 
-impl Default for StdoutConfig {
+impl Default for LogConfig {
     fn default() -> Self {
         Self {
             enabled: true,
@@ -154,69 +153,6 @@ impl Default for StdoutConfig {
             log_format: StdoutFormat::Pretty,
         }
     }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(default)]
-pub struct OtelcolConfig {
-    /// Enables sending telemetry to the otlp collector
-    pub enabled: bool,
-
-    /// Send logs to OTLP at this level (None = disabled)
-    pub logs: bool,
-
-    /// Send traces to OTLP
-    pub traces: bool,
-
-    /// Send traces to OTLP
-    pub metrics: bool,
-
-    /// OTLP endpoint (grpc:// or http://)
-    pub endpoint: String,
-
-    /// Export timeout in seconds
-    #[serde(deserialize_with = "deserialize_duration")]
-    pub timeout: Duration,
-
-    /// Controls which logs will be sent to otlp
-    pub log_level: LogLevel,
-
-    /// Path to CA certificate for TLS (required for grpcs://)
-    pub tls_ca: Option<PathBuf>,
-
-    /// Path to client certificate for mTLS
-    pub tls_crt: Option<PathBuf>,
-
-    /// Path to client key for mTLS
-    pub tls_key: Option<PathBuf>,
-
-    /// HTTP headers for authentication
-    pub headers: HashMap<String, String>,
-}
-
-impl Default for OtelcolConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            logs: true,
-            traces: true,
-            metrics: true,
-            timeout: Duration::from_secs(10),
-            endpoint: "http://localhost:4317".into(),
-            log_level: LogLevel::Info,
-            tls_ca: None,
-            tls_crt: None,
-            tls_key: None,
-            headers: HashMap::new(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Deserialize, Default)]
-#[serde(default)]
-pub struct TelemetryConfig {
-    pub stdout: StdoutConfig,
-    pub otelcol: Option<OtelcolConfig>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -233,7 +169,7 @@ pub struct ConfigService {
     dirname: PathBuf,
     listen: Vec<ListenerConfig>,
     server: ServerConfig,
-    telemetry: TelemetryConfig,
+    logging: LogConfig,
     backends: BackendsConfig,
 }
 
@@ -244,7 +180,7 @@ impl Default for ConfigService {
             dirname: PathBuf::from("./.pkg-earth-state"),
             listen: vec![ListenerConfig::default()],
             server: ServerConfig::default(),
-            telemetry: TelemetryConfig::default(),
+            logging: LogConfig::default(),
             backends: BackendsConfig::default(),
         }
     }
@@ -331,8 +267,8 @@ impl ConfigService {
         &self.listen
     }
 
-    pub fn telemetry(&self) -> &TelemetryConfig {
-        &self.telemetry
+    pub fn logging(&self) -> &LogConfig {
+        &self.logging
     }
 
     pub fn backends(&self) -> &BackendsConfig {
@@ -353,7 +289,7 @@ impl ConfigService {
                 tls_crt: None,
                 tls_key: None,
             }],
-            telemetry: TelemetryConfig::default(),
+            logging: LogConfig::default(),
             backends: BackendsConfig::default(),
         }
     }
@@ -375,7 +311,7 @@ mod tests {
                 tls_crt: None,
                 tls_key: None,
             }],
-            telemetry: TelemetryConfig::default(),
+            logging: LogConfig::default(),
             backends: BackendsConfig::default(),
         }
     }
@@ -443,8 +379,7 @@ mod tests {
                      max_concurrent_requests = 1\n\
                      rate_limit_period = 1\n\
                      rate_limit_burst_size = 1\n\
-                     [telemetry]\n\
-                     [telemetry.stdout]\n\
+                     [logging]\n\
                      enabled = true\n\
                      log_level = \"info\"\n\
                      log_format = \"pretty\"\n\
@@ -620,7 +555,7 @@ mod tests {
             assert_eq!(cfg.dirname(), dir.path());
             let _ = cfg.server();
             let _ = cfg.listeners();
-            let _ = cfg.telemetry();
+            let _ = cfg.logging();
             let _ = cfg.backends();
         }
     }

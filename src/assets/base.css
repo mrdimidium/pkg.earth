@@ -32,7 +32,6 @@
   --color-bg: #fff;
   --color-border: #222;
   --color-code-bg: #818b981f;
-  --color-license-bg: antiquewhite;
   --color-link: #0969da;
 }
 
@@ -42,7 +41,6 @@
     --color-bg: #1a1a1a;
     --color-border: #555;
     --color-code-bg: #ffffff12;
-    --color-license-bg: #2a2a2a;
     --color-link: #58a6ff;
   }
 }
@@ -108,21 +106,4 @@ h3 a {
 
 h3 a:hover {
   text-decoration: underline;
-}
-
-.license {
-  margin: 1rem 0;
-}
-
-.license-used-by {
-  margin-top: -10px;
-}
-
-.license-text {
-  max-height: 280px;
-  overflow-y: scroll;
-  white-space: pre-wrap;
-  background-color: var(--color-license-bg);
-  border-left: 4px solid var(--color-border);
-  padding: 0.8em 1em;
 }
