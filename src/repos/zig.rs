@@ -79,6 +79,8 @@ pub struct ZigFileMeta {
 pub struct ZigReleaseMeta {
     pub date: Option<String>,
     pub docs: Option<String>,
+    #[serde(default, alias = "buildDocs", skip_serializing_if = "Option::is_none")]
+    pub build_docs: Option<String>,
     #[serde(alias = "stdDocs")]
     pub std_docs: Option<String>,
     pub notes: Option<String>,
@@ -425,6 +427,49 @@ impl<'a> BackendFilename<'a, ZigConfig> for ZigFilename<'a> {
 #[cfg(test)]
 mod tests_zig_filename {
     use super::*;
+
+    #[test]
+    fn parse_index_with_build_docs() {
+        let index = serde_json::json!({
+            "master": {
+                "version": "0.18.0-dev.1708+99ab0934a",
+                "docs": "https://ziglang.org/documentation/master/",
+                "buildDocs": "https://ziglang.org/documentation/master/build.html",
+                "stdDocs": "https://ziglang.org/documentation/master/std/",
+                "x86_64-linux": {
+                    "tarball": "https://ziglang.org/builds/zig-x86_64-linux-master.tar.xz",
+                    "shasum": "abc123",
+                    "size": "123"
+                }
+            },
+            "0.15.2": {
+                "x86_64-linux": {
+                    "tarball": "https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz",
+                    "shasum": "def456",
+                    "size": "456"
+                }
+            }
+        });
+        let releases: HashMap<String, UpstreamRelease> = serde_json::from_value(index).unwrap();
+        let master = &releases["master"];
+        assert_eq!(
+            master.meta.build_docs.as_deref(),
+            Some("https://ziglang.org/documentation/master/build.html")
+        );
+        assert_eq!(master.targets.len(), 1);
+        assert_eq!(master.targets["x86_64-linux"].size, 123);
+        assert!(releases["0.15.2"].meta.build_docs.is_none());
+        assert_eq!(releases["0.15.2"].targets["x86_64-linux"].size, 456);
+    }
+
+    #[test]
+    fn legacy_release_metadata_without_build_docs() {
+        let meta: ZigReleaseMeta = serde_json::from_str(
+            r#"{"date":"2025-10-11","docs":null,"std_docs":null,"notes":null}"#,
+        )
+        .unwrap();
+        assert!(meta.build_docs.is_none());
+    }
 
     #[test]
     fn parse_old_combined_platform() {
