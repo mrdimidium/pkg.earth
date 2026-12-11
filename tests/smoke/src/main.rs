@@ -11,112 +11,27 @@
 
 use sha2::{Digest, Sha256};
 
-const GO_FILES: &[&str] = &[
-    "go1.23.0.linux-amd64.tar.gz",
-    "go1.23.0.darwin-arm64.tar.gz",
-    "go1.21.0.windows-amd64.zip",
-];
+// Keep live-upstream smoke traffic small; filename variants have unit tests.
+const GO_FILES: &[&str] = &["go1.23.0.linux-amd64.tar.gz"];
 
 struct ZigTestFile {
     file: &'static str,
     version: &'static str,
 }
 
+// One archive per historical filename format, not every target/platform.
 const ZIG_FILES: &[ZigTestFile] = &[
-    // 0.15.2 (new tarball name format, some new targets)
+    // Current ARCH-OS naming.
     ZigTestFile {
-        file: "zig-0.15.2.tar.xz",
+        file: "zig-x86_64-linux-0.15.2.tar.xz",
         version: "0.15.2",
     },
-    ZigTestFile {
-        file: "zig-x86_64-windows-0.15.2.zip",
-        version: "0.15.2",
-    },
-    ZigTestFile {
-        file: "zig-aarch64-macos-0.15.2.tar.xz",
-        version: "0.15.2",
-    },
-    ZigTestFile {
-        file: "zig-aarch64-netbsd-0.15.2.tar.xz",
-        version: "0.15.2",
-    },
-    ZigTestFile {
-        file: "zig-powerpc64le-freebsd-0.15.2.tar.xz",
-        version: "0.15.2",
-    },
-    // Every 'zig-xxx-linux-0.14.1.tar.xz' (same order as on the website)
-    ZigTestFile {
-        file: "zig-x86_64-linux-0.14.1.tar.xz",
-        version: "0.14.1",
-    },
-    ZigTestFile {
-        file: "zig-aarch64-linux-0.14.1.tar.xz",
-        version: "0.14.1",
-    },
-    ZigTestFile {
-        file: "zig-armv7a-linux-0.14.1.tar.xz",
-        version: "0.14.1",
-    },
-    ZigTestFile {
-        file: "zig-riscv64-linux-0.14.1.tar.xz",
-        version: "0.14.1",
-    },
-    ZigTestFile {
-        file: "zig-powerpc64le-linux-0.14.1.tar.xz",
-        version: "0.14.1",
-    },
-    ZigTestFile {
-        file: "zig-x86-linux-0.14.1.tar.xz",
-        version: "0.14.1",
-    },
-    ZigTestFile {
-        file: "zig-loongarch64-linux-0.14.1.tar.xz",
-        version: "0.14.1",
-    },
-    ZigTestFile {
-        file: "zig-s390x-linux-0.14.1.tar.xz",
-        version: "0.14.1",
-    },
-    // 0.10.1 (last stage1 release)
-    ZigTestFile {
-        file: "zig-0.10.1.tar.xz",
-        version: "0.10.1",
-    },
-    ZigTestFile {
-        file: "zig-bootstrap-0.10.1.tar.xz",
-        version: "0.10.1",
-    },
-    ZigTestFile {
-        file: "zig-linux-i386-0.10.1.tar.xz",
-        version: "0.10.1",
-    },
-    ZigTestFile {
-        file: "zig-macos-aarch64-0.10.1.tar.xz",
-        version: "0.10.1",
-    },
-    ZigTestFile {
-        file: "zig-windows-x86_64-0.10.1.zip",
-        version: "0.10.1",
-    },
-    // 0.7.1 (oldest supported patch release)
-    ZigTestFile {
-        file: "zig-0.7.1.tar.xz",
-        version: "0.7.1",
-    },
+    // Older OS-ARCH naming.
     ZigTestFile {
         file: "zig-linux-x86_64-0.7.1.tar.xz",
         version: "0.7.1",
     },
-    // 0.6.0 (oldest supported version)
-    ZigTestFile {
-        file: "zig-0.6.0.tar.xz",
-        version: "0.6.0",
-    },
-    ZigTestFile {
-        file: "zig-linux-x86_64-0.6.0.tar.xz",
-        version: "0.6.0",
-    },
-    // 0.1.1 (first release)
+    // Earliest combined platform naming and ZIP archive.
     ZigTestFile {
         file: "zig-win64-0.1.1.zip",
         version: "0.1.1",
