@@ -129,8 +129,14 @@ impl WebController {
                 h1 { "pkg.earth — tiny & opinionated packages mirror." }
 
                 p {
-                    r#"This site provides a caching proxy for downloading Zig and Go installation files.
-                    It reduces load on upstream servers and makes your infrastructure more reliable by adding redundancy."#
+                    "This site provides a caching proxy for downloading "
+                    @match (ctrl.zig.is_some(), ctrl.go.is_some()) {
+                        (true, true) => { "Zig and Go installation files. " }
+                        (true, false) => { "Zig installation files. " }
+                        (false, true) => { "Go installation files. " }
+                        (false, false) => { "installation files. No backends are currently enabled. " }
+                    }
+                    "It reduces load on upstream servers and makes your infrastructure more reliable by adding redundancy."
                 }
 
                 p {
@@ -145,6 +151,7 @@ impl WebController {
                     "Files are cached automatically after the first download."
                 }
 
+                @if ctrl.zig.is_some() {
                 h3 id="zig" {
                     a href="#zig" { "Zig" }
                 }
@@ -215,6 +222,9 @@ impl WebController {
                     }
                 }
 
+                }
+
+                @if ctrl.go.is_some() {
                 h3 id="go" { a href="#go" { "Go" } }
 
                 @if !go_versions.is_empty() {
@@ -256,6 +266,8 @@ impl WebController {
                     li { "check archive integrity:" br; code { "sha256sum -c go1.23.0.linux-amd64.tar.gz.sha256" } ";" }
                     li { "unpack archive:" br; code { "tar -xzf go1.23.0.linux-amd64.tar.gz" } ";" }
                     li { "check installed go:" br; code { "./go/bin/go version" } ";" }
+                }
+
                 }
 
                 h2 { "Privacy policy" }
@@ -374,5 +386,25 @@ where
                 .or_insert(HeaderValue::from_static("no-cache"));
             Ok(resp)
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn disabled_backends_hide_sections_and_download_instructions() {
+        let ctrl = Arc::new(WebController::new(None, None));
+        let page = WebController::index(extract::State(ctrl))
+            .await
+            .into_string();
+        assert!(!page.contains("id=\"zig\""));
+        assert!(!page.contains("id=\"go\""));
+        assert!(!page.contains("wget https://pkg.earth/zig/"));
+        assert!(!page.contains("wget https://pkg.earth/go/"));
+        assert!(!page.contains("Zig and Go installation files"));
+        assert!(page.contains("No backends are currently enabled"));
+        assert!(page.contains("Privacy policy"));
     }
 }
